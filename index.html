@@ -293,9 +293,9 @@ gtag('config', 'G-PFQW4PSBPS');
       <p class="lead">Chef Rudy Carrillo cooks family recipes in a cozy house on Railroad Avenue: handmade ravioli, chicken piccata, prime steaks and desserts people drive an hour for.</p>
       <div class="holiday-notice" id="powerOutageNotice" hidden role="note">
         <p>To our Black Diamond family and neighboring communities,</p>
-        <p>With the power out, we hope everyone is staying safe and keeping warm. Please take care of yourselves and check on your neighbors if you’re able.</p>
-        <p><strong>Black Diamond Grill will be opening at 4 p.m. today.</strong> We’d love to welcome you in for dinner.</p>
-        <p>Take care,<br><strong>Rudy &amp; the Black Diamond Grill family</strong></p>
+        <p><strong>Black Diamond Grill is closed for the evening due to inclement weather.</strong> We’ve decided to send our team members home early to give them time for a safe commute home.</p>
+        <p>Thank you for your understanding. Please stay safe and take care of one another.</p>
+        <p><strong>Rudy &amp; the Black Diamond Grill family</strong></p>
       </div>
       <script>
       (()=>{
@@ -505,13 +505,15 @@ const earlyToday=localDate==='2026-11-09'||localDate==='2026-11-30';
 const lateOpeningToday=localDate==='2026-12-02';
 const holidayClosures=new Set(['2026-11-26','2026-11-27']);
 const closedForHoliday=holidayClosures.has(localDate);
+const weatherClosedToday=localDate==='2026-12-10';
 document.getElementById('earlyClosingNotice').hidden=localDate!=='2026-11-09';
 document.getElementById('tonightClosingNotice').hidden=localDate!=='2026-11-30';
 document.getElementById('lateOpeningNotice').hidden=localDate<'2026-11-30'||localDate>'2026-12-02';
 document.getElementById('holidayClosureNotice').hidden=localDate>'2026-11-27';
 const el=document.getElementById('status'), txt=el.querySelector('span');
-const h=closedForHoliday?null:earlyToday?[960,1140]:lateOpeningToday?[1020,1200]:HOURS[day];
-if(closedForHoliday){txt.textContent='Closed for Thanksgiving break · reopens Saturday at 4 pm'}
+const h=weatherClosedToday||closedForHoliday?null:earlyToday?[960,1140]:lateOpeningToday?[1020,1200]:HOURS[day];
+if(weatherClosedToday){txt.textContent='Closed for the evening due to inclement weather'}
+else if(closedForHoliday){txt.textContent='Closed for Thanksgiving break · reopens Saturday at 4 pm'}
 else if(h&&mins>=h[0]&&mins<h[1]){el.classList.add('open');txt.textContent='Open now · until '+(earlyToday?'7':'8')+' pm'}
 else if(h&&mins<h[0]){txt.textContent='Opens today at '+(lateOpeningToday?'5':'4')+' pm'}
 else{
@@ -525,7 +527,8 @@ else{
 }
 const row=document.querySelector('#hours tr[data-d="'+day+'"]');
 if(row){row.classList.add('today');
-  if(closedForHoliday){const cell=row.querySelector('td:last-child');cell.textContent='Closed — Thanksgiving break';cell.classList.add('closed')}
+  if(weatherClosedToday){const cell=row.querySelector('td:last-child');cell.textContent='Closed — inclement weather';cell.classList.add('closed')}
+  else if(closedForHoliday){const cell=row.querySelector('td:last-child');cell.textContent='Closed — Thanksgiving break';cell.classList.add('closed')}
   else if(earlyToday)row.querySelector('td:last-child').textContent='4:00 – 7:00 pm (tonight only)';
 }
 // Show the upcoming one-time late opening; regular Wednesday hours return afterward.
@@ -562,7 +565,7 @@ if(tm){const go=()=>{const css=document.createElement('link');css.rel='styleshee
   const ob=new IntersectionObserver(e=>{if(e[0].isIntersecting){ob.disconnect();go()}},{rootMargin:'400px'});ob.observe(tm)}
 
 // Live board: wait time and tonight's special, from live.json (updated by Arianna from Telegram)
-fetch('live.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(L=>{if(!L||closedForHoliday)return;
+fetch('live.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(L=>{if(!L||closedForHoliday||weatherClosedToday)return;
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
   const tf=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'});let shown=false;
   const w=L.wait,near=h&&mins>=h[0]-30&&mins<h[1];
