@@ -309,6 +309,18 @@ gtag('config', 'G-PFQW4PSBPS');
       })();
       </script>
       <p class="holiday-notice" id="earlyClosingNotice" hidden role="note"><strong>Closing at 7 pm tonight</strong>Monday, November 9: dinner service is 4–7 pm. Regular hours return tomorrow.</p>
+      <p class="holiday-notice" id="christmasClosureNotice" hidden role="note"><strong>Merry Christmas from Black Diamond Grill!</strong>We will be closed on <time datetime="2026-12-25">Friday, December 25</time>, and <time datetime="2026-12-26">Saturday, December 26, 2026</time>. Regular hours resume Monday, December 28, at 4 pm. Wishing our Black Diamond family and neighboring communities a very merry Christmas and a wonderful time with your loved ones! With love, Rudy &amp; the Black Diamond Grill family.</p>
+      <script>
+      (()=>{
+        const notice=document.getElementById('christmasClosureNotice');
+        const updateChristmasNotice=()=>{
+          const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+          notice.hidden=today<'2026-12-20'||today>'2026-12-26';
+        };
+        updateChristmasNotice();
+        setInterval(updateChristmasNotice,60000);
+      })();
+      </script>
       <p class="holiday-notice" id="tonightClosingNotice" hidden role="note"><strong>Closing at 7 pm tonight — November 30 only</strong>Dinner service on <time datetime="2026-11-30">Monday, November 30, 2026</time>, will be 4–7 pm. Regular hours resume Tuesday, December 1.</p>
       <p class="holiday-notice" id="lateOpeningNotice" hidden role="note"><strong>Opening at 5 pm — Wednesday, December 2 only</strong>Dinner service on <time datetime="2026-12-02">Wednesday, December 2, 2026</time>, will be 5–8 pm. Regular hours resume Thursday, December 3.</p>
       <p class="holiday-notice" id="holidayClosureNotice" role="note"><strong>Closed Thanksgiving Day &amp; Friday, November 27</strong>We will be closed on <time datetime="2026-11-26">Thursday, November 26</time>, and <time datetime="2026-11-27">Friday, November 27, 2026</time>. Regular hours resume <time datetime="2026-11-28">Saturday, November 28</time>, at 4 pm. Happy Thanksgiving from our family to yours!</p>
@@ -504,6 +516,8 @@ const localDate=p.year+'-'+p.month+'-'+p.day;
 const earlyToday=localDate==='2026-11-09'||localDate==='2026-11-30';
 const lateOpeningToday=localDate==='2026-12-02';
 const holidayClosures=new Set(['2026-11-26','2026-11-27']);
+const christmasClosures=new Set(['2026-12-25','2026-12-26']);
+const closedForChristmas=christmasClosures.has(localDate);
 const closedForHoliday=holidayClosures.has(localDate);
 const weatherClosedToday=localDate==='2026-12-10';
 document.getElementById('earlyClosingNotice').hidden=localDate!=='2026-11-09';
@@ -511,8 +525,9 @@ document.getElementById('tonightClosingNotice').hidden=localDate!=='2026-11-30';
 document.getElementById('lateOpeningNotice').hidden=localDate<'2026-11-30'||localDate>'2026-12-02';
 document.getElementById('holidayClosureNotice').hidden=localDate>'2026-11-27';
 const el=document.getElementById('status'), txt=el.querySelector('span');
-const h=weatherClosedToday||closedForHoliday?null:earlyToday?[960,1140]:lateOpeningToday?[1020,1200]:HOURS[day];
+const h=weatherClosedToday||closedForHoliday||closedForChristmas?null:earlyToday?[960,1140]:lateOpeningToday?[1020,1200]:HOURS[day];
 if(weatherClosedToday){txt.textContent='Closed for the evening due to inclement weather'}
+else if(closedForChristmas){txt.textContent='Closed for Christmas · reopens Monday at 4 pm'}
 else if(closedForHoliday){txt.textContent='Closed for Thanksgiving break · reopens Saturday at 4 pm'}
 else if(h&&mins>=h[0]&&mins<h[1]){el.classList.add('open');txt.textContent='Open now · until '+(earlyToday?'7':'8')+' pm'}
 else if(h&&mins<h[0]){txt.textContent='Opens today at '+(lateOpeningToday?'5':'4')+' pm'}
@@ -521,13 +536,14 @@ else{
   for(let offset=1;offset<=7;offset++){
     const date=new Date(Date.UTC(+p.year,+p.month-1,+p.day+offset)),d=date.getUTCDay();
     const dateKey=date.toISOString().slice(0,10);
-    if(HOURS[d]&&!holidayClosures.has(dateKey)){next=offset===1?'tomorrow':NAMES[d];nextOpening=dateKey==='2026-12-02'?'5':'4';break}
+    if(HOURS[d]&&!holidayClosures.has(dateKey)&&!christmasClosures.has(dateKey)){next=offset===1?'tomorrow':NAMES[d];nextOpening=dateKey==='2026-12-02'?'5':'4';break}
   }
   txt.textContent='Closed now · opens '+next+' at '+nextOpening+' pm';
 }
 const row=document.querySelector('#hours tr[data-d="'+day+'"]');
 if(row){row.classList.add('today');
   if(weatherClosedToday){const cell=row.querySelector('td:last-child');cell.textContent='Closed — inclement weather';cell.classList.add('closed')}
+  else if(closedForChristmas){const cell=row.querySelector('td:last-child');cell.textContent='Closed — Christmas break';cell.classList.add('closed')}
   else if(closedForHoliday){const cell=row.querySelector('td:last-child');cell.textContent='Closed — Thanksgiving break';cell.classList.add('closed')}
   else if(earlyToday)row.querySelector('td:last-child').textContent='4:00 – 7:00 pm (tonight only)';
 }
@@ -536,7 +552,13 @@ if(localDate>='2026-11-30'&&localDate<='2026-12-02'){
   const wednesdayCell=document.querySelector('#hours tr[data-d="3"] td:last-child');
   if(wednesdayCell)wednesdayCell.textContent='5:00 – 8:00 pm (December 2 only)';
 }
-// Show this week's Friday closure before Friday arrives; normal hours return afterward.
+// Show the upcoming Christmas closures; normal Friday and Saturday hours return afterward.
+if(localDate>='2026-12-20'&&localDate<='2026-12-26'){
+  for(const [d,label] of [[5,'Closed — December 25 only'],[6,'Closed — December 26 only']]){
+    const cell=document.querySelector('#hours tr[data-d="'+d+'"] td:last-child');
+    if(cell){cell.textContent=label;cell.classList.add('closed')}
+  }
+}
 if(localDate>='2026-11-23'&&localDate<='2026-11-27'){
   const fridayCell=document.querySelector('#hours tr[data-d="5"] td:last-child');
   if(fridayCell){fridayCell.textContent='Closed — November 27 only';fridayCell.classList.add('closed')}
@@ -565,7 +587,7 @@ if(tm){const go=()=>{const css=document.createElement('link');css.rel='styleshee
   const ob=new IntersectionObserver(e=>{if(e[0].isIntersecting){ob.disconnect();go()}},{rootMargin:'400px'});ob.observe(tm)}
 
 // Live board: wait time and tonight's special, from live.json (updated by Arianna from Telegram)
-fetch('live.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(L=>{if(!L||closedForHoliday||weatherClosedToday)return;
+fetch('live.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(L=>{if(!L||closedForHoliday||weatherClosedToday||closedForChristmas)return;
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
   const tf=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'});let shown=false;
   const w=L.wait,near=h&&mins>=h[0]-30&&mins<h[1];
